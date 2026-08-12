@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anima — Mystery Spin</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap');
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: #050506;
+    background-image: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(232,17,45,0.05), transparent);
+    font-family: 'Inter', sans-serif;
+    color: #F2EEE4;
+    padding: 64px 20px;
+  }
+
+  .block { max-width: 720px; margin: 0 auto; text-align: center; }
+
+  .logo { width: 44px; height: 44px; object-fit: contain; margin-bottom: 10px; }
+
+  .brand-tag {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.35em;
+    font-size: 14px;
+    color: #E8112D;
+    margin-bottom: 28px;
+  }
+
+  h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 34px;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+    margin: 0 0 18px;
+    color: #F2EEE4;
+    text-align: center;
+  }
+
+  .sub-block { margin: 0 auto 40px; max-width: 460px; }
+
+  .sub {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #8B8B92;
+    text-align: center;
+    margin: 0 0 6px;
+  }
+
+  .sub:last-child { margin-bottom: 0; }
+
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin: 0 0 32px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8B8B92; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .gate {
+    max-width: 340px;
+    margin: 0 auto 40px;
+    background: #131316;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 24px;
+    text-align: left;
+  }
+
+  .gate-label { font-size: 13px; color: #8B8B92; margin: 0 0 16px; text-align: center; }
+
+  .gate input {
+    display: block;
+    width: 100%;
+    background: #0B0B0D;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    color: #F2EEE4;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+
+  .gate input:focus { outline: none; border-color: #E8112D; }
+
+  .gate-btn {
+    width: 100%;
+    background: transparent;
+    border: 1.5px solid #E8112D;
+    color: #F2EEE4;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.1em;
+    font-size: 15px;
+    padding: 12px;
+    border-radius: 2px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+
+  .gate-btn:hover { background: rgba(232,17,45,0.12); }
+  .gate-btn:disabled { opacity: 0.5; cursor: default; }
+
+  .gate-msg { font-size: 12px; color: #8B8B92; margin: 12px 0 0; text-align: center; min-height: 14px; }
+  .gate-msg.error { color: #E8112D; }
+
+  .remaining { font-size: 12px; color: #8B8B92; margin: 0 0 16px; text-align: center; }
+
+  .case-wrap {
+    position: relative;
+    height: 182px;
+    border-radius: 26px;
+    background: #0B0B0D;
+    border: 1px solid rgba(255,255,255,0.07);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+  }
+
+  .marker {
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, transparent, #E8112D 15%, #E8112D 85%, transparent);
+    transform: translateX(-50%);
+    z-index: 3;
+    box-shadow: 0 0 14px rgba(232,17,45,0.7);
+  }
+
+  .marker::before {
+    content: '';
+    position: absolute;
+    top: 10px; left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 7px solid #E8112D;
+  }
+
+  .track {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(0, -50%);
+    display: flex;
+    gap: 12px;
+    will-change: transform;
+  }
+
+  .box {
+    position: relative;
+    width: 124px;
+    height: 152px;
+    flex: 0 0 auto;
+    background: #131316;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 8px 16px;
+    overflow: hidden;
+    transition: box-shadow 0.4s ease, border-color 0.4s ease, transform 0.4s ease;
+  }
+
+  .box::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--stripe);
+  }
+
+  .box svg { width: 30px; height: 30px; color: var(--icon); flex-shrink: 0; }
+
+  .box .label {
+    font-size: 9.5px;
+    line-height: 1.25;
+    font-weight: 500;
+    color: #D9D5C9;
+    text-align: center;
+  }
+
+  .box.winner {
+    border-color: var(--glow);
+    box-shadow: 0 0 0 1px var(--glow), 0 0 28px -4px var(--glow);
+    transform: scale(1.05);
+  }
+
+  .box.winner.jackpot { animation: jackpotPulse 1.4s ease-in-out 2; }
+
+  @keyframes jackpotPulse {
+    0%, 100% { box-shadow: 0 0 0 1px var(--glow), 0 0 28px -4px var(--glow); }
+    50% { box-shadow: 0 0 0 1px var(--glow), 0 0 46px 2px var(--glow); }
+  }
+
+  .spin-btn {
+    margin-top: 36px;
+    background: transparent;
+    border: 1.5px solid #E8112D;
+    color: #F2EEE4;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.12em;
+    font-size: 16px;
+    padding: 14px 40px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background 0.25s ease;
+  }
+
+  .spin-btn:hover { background: rgba(232,17,45,0.12); }
+  .spin-btn:disabled { opacity: 0.5; cursor: default; background: transparent; }
+
+  .plashka {
+    display: none;
+    margin: 28px auto 0;
+    max-width: 380px;
+    background: #131316;
+    border: 1.5px solid #E8112D;
+    border-radius: 14px;
+    padding: 22px 24px;
+    text-align: center;
+  }
+
+  .plashka.show { display: block; }
+
+  .plashka-title {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.08em;
+    font-size: 20px;
+    color: #E8112D;
+    margin: 0 0 16px;
+  }
+
+  .plashka-prize {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .plashka-prize svg { width: 28px; height: 28px; flex-shrink: 0; }
+  .plashka-prize span { font-size: 16px; font-weight: 500; color: #F2EEE4; }
+
+  .plashka-code-label { font-size: 11px; color: #8B8B92; letter-spacing: 0.06em; margin: 0 0 6px; }
+
+  .plashka-code-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+  .plashka-code { font-size: 18px; font-weight: 600; letter-spacing: 0.08em; color: #F2EEE4; }
+
+  .plashka-copy {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #D9D5C9;
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .plashka-copy:hover { background: rgba(255,255,255,0.06); }
+
+  .plashka-hint { margin: 14px 0 0; font-size: 12px; color: #8B8B92; }
+
+  .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  .catalog { margin-top: 56px; text-align: left; }
+
+  .catalog-heading {
+    text-align: center;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.1em;
+    font-size: 15px;
+    color: #8B8B92;
+    margin: 0 0 24px;
+  }
+
+  .catalog-group + .catalog-group { margin-top: 22px; }
+
+  .catalog-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: #8B8B92;
+    margin: 0 0 10px;
+  }
+
+  .catalog-title .legend-dot { width: 7px; height: 7px; }
+
+  .catalog-items {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 2px solid var(--chip-accent);
+    border-radius: 6px;
+    padding: 7px 12px 7px 10px;
+    background: #0E0E10;
+  }
+
+  .chip svg { width: 16px; height: 16px; color: var(--chip-accent); flex-shrink: 0; }
+  .chip span { font-size: 11.5px; color: #D9D5C9; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="block">
+  <img class="logo" src="data:image/png;base64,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" alt="Anima">
+  <div class="brand-tag">MYSTERY SPIN</div>
+
+  <h2>БРОНИРУЙ СТОЛ — ПОЛУЧАЙ ГАРАНТИРОВАННЫЙ ПОДАРОК</h2>
+
+  <div class="sub-block">
+    <p class="sub">Каждая бронь стола открывает право на один спин.</p>
+    <p class="sub">Что внутри — узнаешь прямо сейчас.</p>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="gate" id="gate">
+    <p class="gate-label">5 спинов в неделю на номер — оставь имя и телефон, чтобы начать</p>
+    <input type="text" id="gateName" placeholder="Имя" autocomplete="name">
+    <input type="tel" id="gatePhone" placeholder="Телефон" autocomplete="tel">
+    <button class="gate-btn" id="gateBtn" type="button">Продолжить</button>
+    <p class="gate-msg" id="gateMsg"></p>
+  </div>
+
+  <div id="spinSection" style="display:none;">
+    <p class="remaining" id="remainingLabel"></p>
+
+    <div class="case-wrap">
+      <div class="marker"></div>
+      <div class="track" id="track"></div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn">Открыть бокс</button>
+
+    <div class="plashka" id="plashka">
+      <p class="plashka-title">ПОЗДРАВЛЯЮ, ТЫ ВЫИГРАЛ</p>
+      <div class="plashka-prize" id="plashkaPrize"></div>
+      <p class="plashka-code-label">Твой код</p>
+      <div class="plashka-code-row">
+        <span class="plashka-code" id="plashkaCode"></span>
+        <button class="plashka-copy" id="plashkaCopyBtn" type="button">Копировать</button>
+      </div>
+      <p class="plashka-hint">Сохрани этот уникальный код — при броне стола назови его и забирай приз</p>
+    </div>
+
+    <p class="status" id="status" aria-live="polite"></p>
+  </div>
+
+  <div class="catalog">
+    <p class="catalog-heading">Все призы</p>
+    <div id="catalog"></div>
+  </div>
+</div>
+
+<script>
+  // Ссылка на веб-приложение Google Apps Script (см. инструкцию).
+  const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyUCyiBx04k1-Wa1Ut1jY-6MKGfzkRM2X6VEzq8k0j8Yy4ryrFPjcweGnFAE7_Q2Ol8gA/exec';
+
+  const ICON = {
+    crown: '<path d="M3 8l4.5 3L12 4l4.5 7L21 8l-2 9H5L3 8z" fill="currentColor"/><rect x="5" y="18" width="14" height="2" rx="0.5" fill="currentColor"/>',
+    bath: '<path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-2z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 12V9a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="6.5" r="0.8" fill="currentColor"/><circle cx="12" cy="5" r="0.6" fill="currentColor"/><circle cx="14" cy="7" r="0.7" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="20.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="19" y1="19" x2="19" y2="20.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    cash: '<rect x="2.5" y="7" width="19" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="5" y1="9.5" x2="5.01" y2="9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="19" y1="14.5" x2="19.01" y2="14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    tshirt: '<path d="M8 4l4 2 4-2 4 3-2.5 3-1.5-1v9H8v-9l-1.5 1L4 7l4-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+    bottle: '<path d="M10 2h4v3l1.5 2v13a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V7L10 5V2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><line x1="9" y1="11" x2="15" y2="11" stroke="currentColor" stroke-width="1" opacity="0.5"/>',
+    shots: '<path d="M4 8h6l-1 9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1L4 8z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M14 8h6l-1 9a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1l-1-9z" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+    cocktail: '<path d="M5 5h14l-6 7v6h3v2H8v-2h3v-6L5 5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+    table: '<ellipse cx="12" cy="8" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="6" y1="9" x2="6" y2="18" stroke="currentColor" stroke-width="1.5"/><line x1="18" y1="9" x2="18" y2="18" stroke="currentColor" stroke-width="1.5"/><line x1="4" y1="19" x2="8" y2="19" stroke="currentColor" stroke-width="1.5"/><line x1="16" y1="19" x2="20" y2="19" stroke="currentColor" stroke-width="1.5"/>'
+  };
+
+  const TIER_ORDER = ['yellow', 'red', 'white', 'gray'];
+
+  const TIER = {
+    yellow: { name: 'Секретный', stripe: '#FFC93C', icon: '#FFC93C', glow: '#FFC93C' },
+    red:    { name: 'Редкий',    stripe: '#E8112D', icon: '#FF5A6B', glow: '#E8112D' },
+    white:  { name: 'Средний',   stripe: '#FFFFFF', icon: '#FFFFFF', glow: '#FFFFFF' },
+    gray:   { name: 'Обычный',   stripe: '#3A3A40', icon: '#9C9CA3', glow: 'rgba(255,255,255,0.35)' }
+  };
+
+  const PRIZES = [
+    { label: 'Король ночи', icon: 'crown', tier: 'red', weight: 1.75 },
+    { label: 'Ванна шампанского', icon: 'bath', tier: 'red', weight: 1.75 },
+    { label: 'Увеличение депозита 15%', icon: 'cash', tier: 'red', weight: 1.75 },
+    { label: 'Мерч от Anima', icon: 'tshirt', tier: 'red', weight: 1.75 },
+
+    { label: 'Бутылка игристого', icon: 'bottle', tier: 'white', weight: 5 },
+    { label: '20 шотов', icon: 'shots', tier: 'white', weight: 5 },
+    { label: '5 любых коктейлей', icon: 'cocktail', tier: 'white', weight: 5 },
+    { label: 'Увеличение депозита 7%', icon: 'cash', tier: 'white', weight: 5 },
+    { label: 'Увеличение депозита 5%', icon: 'cash', tier: 'white', weight: 5 },
+
+    { label: 'Коктейль «Джин-тоник»', icon: 'cocktail', tier: 'gray', weight: 13 },
+    { label: 'Коктейль «Long Island»', icon: 'cocktail', tier: 'gray', weight: 13 },
+    { label: 'Коктейль «Whiskey Cola»', icon: 'cocktail', tier: 'gray', weight: 13 },
+    { label: 'Коктейль «Rum-Cola»', icon: 'cocktail', tier: 'gray', weight: 13 },
+    { label: 'Коктейль «Vodka-Juice»', icon: 'cocktail', tier: 'gray', weight: 13 },
+
+    { label: 'Депозитный стол 10 000 ₽', icon: 'table', tier: 'yellow', weight: 3 }
+  ];
+
+  const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const CODE_SECRET = 7;
+
+  function generateCode(prizeIndex) {
+    const prizeChar = CODE_ALPHABET[prizeIndex];
+    let salt = '';
+    for (let i = 0; i < 4; i++) salt += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+    let sum = prizeIndex * CODE_SECRET;
+    for (const ch of salt) sum += CODE_ALPHABET.indexOf(ch);
+    const checkChar = CODE_ALPHABET[sum % CODE_ALPHABET.length];
+    return 'ANIMA-' + prizeChar + salt + '-' + checkChar;
+  }
+
+  const BOX_W = 124, GAP = 12, ITEM = BOX_W + GAP;
+  const COUNT = 60;
+
+  const track = document.getElementById('track');
+  const btn = document.getElementById('spinBtn');
+  const status = document.getElementById('status');
+  const legendEl = document.getElementById('legend');
+  const catalogEl = document.getElementById('catalog');
+  const plashka = document.getElementById('plashka');
+  const plashkaPrize = document.getElementById('plashkaPrize');
+  const plashkaCode = document.getElementById('plashkaCode');
+  const plashkaCopyBtn = document.getElementById('plashkaCopyBtn');
+  const gate = document.getElementById('gate');
+  const gateName = document.getElementById('gateName');
+  const gatePhone = document.getElementById('gatePhone');
+  const gateBtn = document.getElementById('gateBtn');
+  const gateMsg = document.getElementById('gateMsg');
+  const spinSection = document.getElementById('spinSection');
+  const remainingLabel = document.getElementById('remainingLabel');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let guestName = '';
+  let guestPhone = '';
+  let remaining = 0;
+
+  async function callBackend(action, payload) {
+    const body = Object.assign({ action: action }, payload);
+    const res = await fetch(BACKEND_URL, { method: 'POST', body: JSON.stringify(body) });
+    return res.json();
+  }
+
+  function updateRemainingLabel() {
+    remainingLabel.textContent = remaining > 0
+      ? 'Доступно спинов на этой неделе: ' + remaining
+      : 'Лимит на этой неделе исчерпан — увидимся через несколько дней';
+  }
+
+  function buildLegend() {
+    legendEl.innerHTML = TIER_ORDER.map((key) => {
+      const t = TIER[key];
+      return '<div class="legend-item"><span class="legend-dot" style="background:' + t.stripe + '"></span>' + t.name + '</div>';
+    }).join('');
+  }
+
+  function buildCatalog() {
+    catalogEl.innerHTML = TIER_ORDER.map((key) => {
+      const t = TIER[key];
+      const items = PRIZES.filter((p) => p.tier === key);
+      const chips = items.map((p) => {
+        return '<div class="chip" style="--chip-accent:' + t.stripe + '"><svg viewBox="0 0 24 24">' + ICON[p.icon] + '</svg><span>' + p.label + '</span></div>';
+      }).join('');
+      return '<div class="catalog-group"><p class="catalog-title"><span class="legend-dot" style="background:' + t.stripe + '"></span>' + t.name + '</p><div class="catalog-items">' + chips + '</div></div>';
+    }).join('');
+  }
+
+  function pickPrizeIndex() {
+    const total = PRIZES.reduce((s, p) => s + p.weight, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < PRIZES.length; i++) {
+      if (r < PRIZES[i].weight) return i;
+      r -= PRIZES[i].weight;
+    }
+    return 0;
+  }
+
+  function renderBox(prizeIndex) {
+    const prize = PRIZES[prizeIndex];
+    const box = document.createElement('div');
+    box.className = 'box';
+    const t = TIER[prize.tier];
+    box.style.setProperty('--stripe', t.stripe);
+    box.style.setProperty('--icon', t.icon);
+    box.style.setProperty('--glow', t.glow);
+    box.dataset.tier = prize.tier;
+    box.dataset.prizeIndex = prizeIndex;
+    box.innerHTML =
+      '<svg viewBox="0 0 24 24">' + ICON[prize.icon] + '</svg>' +
+      '<div class="label">' + prize.label + '</div>';
+    return box;
+  }
+
+  function buildTrack(forcedIndex, forcedPrizeIndex) {
+    track.style.transition = 'none';
+    track.style.transform = 'translate(0,-50%)';
+    track.innerHTML = '';
+    for (let i = 0; i < COUNT; i++) {
+      const pIndex = (i === forcedIndex) ? forcedPrizeIndex : pickPrizeIndex();
+      track.appendChild(renderBox(pIndex));
+    }
+  }
+
+  function showPlashka(winnerBox, code) {
+    const t = TIER[winnerBox.dataset.tier];
+    const label = winnerBox.querySelector('.label').textContent;
+    const iconInner = winnerBox.querySelector('svg').innerHTML;
+    plashkaPrize.innerHTML = '<svg viewBox="0 0 24 24" style="color:' + t.icon + '">' + iconInner + '</svg><span>' + label + '</span>';
+    plashkaCode.textContent = code;
+    plashka.classList.add('show');
+  }
+
+  plashkaCopyBtn.addEventListener('click', () => {
+    const text = plashkaCode.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        plashkaCopyBtn.textContent = 'Скопировано';
+        setTimeout(() => { plashkaCopyBtn.textContent = 'Копировать'; }, 1500);
+      });
+    }
+  });
+
+  gateBtn.addEventListener('click', async () => {
+    const name = gateName.value.trim();
+    const phone = gatePhone.value.trim();
+    const digits = phone.replace(/\D/g, '');
+
+    gateMsg.classList.remove('error');
+
+    if (!name) {
+      gateMsg.textContent = 'Введи имя';
+      gateMsg.classList.add('error');
+      return;
+    }
+    if (digits.length < 10) {
+      gateMsg.textContent = 'Введи корректный номер телефона';
+      gateMsg.classList.add('error');
+      return;
+    }
+
+    gateBtn.disabled = true;
+    gateMsg.textContent = 'Проверяем...';
+
+    try {
+      const result = await callBackend('check', { name: name, phone: phone });
+
+      if (!result || typeof result.remaining !== 'number') {
+        gateMsg.textContent = (result && result.error)
+          ? 'Сервер: ' + result.error
+          : 'Сервер ответил непонятно. Проверь адрес бэкенда.';
+        gateMsg.classList.add('error');
+        gateBtn.disabled = false;
+        return;
+      }
+
+      guestName = name;
+      guestPhone = phone;
+      remaining = result.remaining;
+
+      if (remaining <= 0) {
+        gateMsg.textContent = 'Лимит на этой неделе исчерпан — 5 спинов уже использовано. Возвращайся через несколько дней.';
+        gateMsg.classList.add('error');
+        gateBtn.disabled = false;
+        return;
+      }
+
+      gate.style.display = 'none';
+      spinSection.style.display = 'block';
+      updateRemainingLabel();
+    } catch (err) {
+      gateMsg.textContent = 'Не удалось проверить лимит. Попробуй ещё раз.';
+      gateMsg.classList.add('error');
+      gateBtn.disabled = false;
+    }
+  });
+
+  async function spin() {
+    if (remaining <= 0) {
+      updateRemainingLabel();
+      return;
+    }
+
+    btn.disabled = true;
+    plashka.classList.remove('show');
+
+    // Запасной вариант на случай, если бэкенд ещё не подключён:
+    // приз считается локально, но при живом сервере используется его ответ.
+    const localIndex = pickPrizeIndex();
+    const localCode = generateCode(localIndex);
+
+    let serverResult;
+    try {
+      serverResult = await callBackend('spin', {
+        name: guestName, phone: guestPhone,
+        prize: PRIZES[localIndex].label, code: localCode
+      });
+    } catch (err) {
+      status.textContent = 'Ошибка сети, попробуй ещё раз';
+      btn.disabled = false;
+      return;
+    }
+
+    if (!serverResult || !serverResult.allowed) {
+      // Отказ по лимиту — это норма. Всё остальное — поломка, её надо показать.
+      if (serverResult && serverResult.error) {
+        status.textContent = 'Сервер: ' + serverResult.error;
+        btn.disabled = false;
+        return;
+      }
+      remaining = 0;
+      updateRemainingLabel();
+      status.textContent = (serverResult && serverResult.message) || 'Лимит спинов исчерпан';
+      return;
+    }
+
+    // Решение сервера главнее: приз выбирает он, иначе результат
+    // подкручивается через консоль браузера.
+    const prizeIndex = (typeof serverResult.prizeIndex === 'number')
+      ? serverResult.prizeIndex : localIndex;
+    const code = serverResult.code || localCode;
+    const prizeLabel = serverResult.prize || PRIZES[prizeIndex].label;
+
+    remaining = serverResult.remaining;
+    updateRemainingLabel();
+
+    const winnerIndex = 44 + Math.floor(Math.random() * 10);
+    buildTrack(winnerIndex, prizeIndex);
+    track.getBoundingClientRect();
+
+    const jitter = (Math.random() - 0.5) * (BOX_W * 0.4);
+    const targetX = -(winnerIndex * ITEM + BOX_W / 2) + jitter;
+
+    requestAnimationFrame(() => {
+      track.style.transition = reduceMotion
+        ? 'transform 0.3s ease'
+        : 'transform 6s cubic-bezier(0.12, 0.85, 0.1, 1)';
+      track.style.transform = 'translate(' + targetX + 'px, -50%)';
+    });
+
+    const onEnd = () => {
+      track.removeEventListener('transitionend', onEnd);
+      const boxes = track.querySelectorAll('.box');
+      const winnerBox = boxes[winnerIndex];
+      winnerBox.classList.add('winner');
+      if (winnerBox.dataset.tier === 'yellow') winnerBox.classList.add('jackpot');
+      showPlashka(winnerBox, code);
+      status.textContent = 'Бокс открыт: ' + prizeLabel;
+      btn.textContent = 'Открыть ещё раз';
+      btn.disabled = remaining <= 0;
+    };
+    track.addEventListener('transitionend', onEnd);
+  }
+
+  buildLegend();
+  buildCatalog();
+  buildTrack(-1, 0);
+  btn.addEventListener('click', spin);
+</script>
+
+</body>
+</html>

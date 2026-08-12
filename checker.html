@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anima — Проверка кода</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap');
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: #050506;
+    font-family: 'Inter', sans-serif;
+    color: #F2EEE4;
+    padding: 48px 20px;
+  }
+
+  .block { max-width: 460px; margin: 0 auto; }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 26px;
+    letter-spacing: 0.04em;
+    margin: 0 0 6px;
+    text-align: center;
+  }
+
+  .sub {
+    font-size: 13px;
+    color: #8B8B92;
+    text-align: center;
+    margin: 0 0 28px;
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8B8B92;
+    margin: 0 0 6px;
+  }
+
+  input {
+    width: 100%;
+    background: #131316;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    color: #F2EEE4;
+    font-size: 15px;
+    padding: 12px 14px;
+  }
+
+  input:focus { outline: none; border-color: #E8112D; }
+
+  #codeInput {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+    padding: 14px;
+  }
+
+  .setup {
+    background: #0C0C0E;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 0 0 22px;
+  }
+
+  .setup.done { display: none; }
+
+  .btn {
+    width: 100%;
+    margin-top: 10px;
+    background: #E8112D;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px;
+    cursor: pointer;
+  }
+
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn--ghost { background: transparent; border: 1px solid rgba(255,255,255,0.2); }
+
+  .result {
+    display: none;
+    margin-top: 18px;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .result.show { display: block; }
+  .result.valid    { background: #131316; border: 1.5px solid #4A9C6E; }
+  .result.invalid  { background: #131316; border: 1.5px solid #E8112D; }
+  .result.warn     { background: #131316; border: 1.5px solid #FFC93C; }
+  .result.neutral  { background: #131316; border: 1.5px solid rgba(255,255,255,0.15); }
+
+  .result-status {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.08em;
+    font-size: 17px;
+    margin: 0 0 10px;
+  }
+
+  .result.valid   .result-status { color: #4A9C6E; }
+  .result.invalid .result-status { color: #E8112D; }
+  .result.warn    .result-status { color: #FFC93C; }
+
+  .result-prize { font-size: 19px; font-weight: 600; margin: 0 0 14px; }
+
+  .meta {
+    font-size: 13px;
+    color: #8B8B92;
+    line-height: 1.7;
+    text-align: left;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 12px;
+    margin-top: 4px;
+  }
+
+  .meta b { color: #F2EEE4; font-weight: 500; }
+  .note { font-size: 12px; color: #6E6E76; line-height: 1.6; margin: 14px 0 0; }
+</style>
+</head>
+<body>
+
+<div class="block">
+  <h1>Проверка кода Mystery Spin</h1>
+  <p class="sub">Введи код, который назвал гость</p>
+
+  <!-- Подключение. Адрес запоминается в ссылке — сохрани страницу в закладки. -->
+  <div class="setup" id="setup">
+    <label for="ep">Адрес бэкенда Apps Script</label>
+    <input id="ep" placeholder="https://script.google.com/macros/s/.../exec">
+    <button class="btn" id="connect">Подключиться</button>
+    <p class="note">Вводится один раз. Адрес сохранится в ссылке этой страницы —
+      добавь её в закладки.</p>
+  </div>
+
+  <label for="codeInput">Код гостя</label>
+  <input type="text" id="codeInput" placeholder="ANIMA-XXXXX-X" maxlength="13"
+         autocomplete="off" spellcheck="false">
+
+  <div class="result" id="result">
+    <p class="result-status" id="resultStatus"></p>
+    <p class="result-prize" id="resultPrize"></p>
+    <div class="meta" id="resultMeta"></div>
+    <button class="btn" id="redeemBtn" style="display:none">Выдать приз и погасить код</button>
+  </div>
+</div>
+
+<script>
+  /* ────────────────────────────────────────────────────────────
+     Код проверяется ПО ТАБЛИЦЕ, а не формулой в браузере.
+
+     Формула контрольной суммы лежит в открытом JS на сайте:
+     кто угодно может посчитать «правильный» код для верхнего приза,
+     ни разу не крутанув рулетку. Поэтому локальная математика тут —
+     только быстрый фильтр опечаток. Настоящий код тот, который
+     реально был выигран и записан в таблицу.
+     ──────────────────────────────────────────────────────────── */
+
+  const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const CODE_SECRET = 7;
+  const PRIZE_COUNT = 15;
+
+  // Адрес бэкенда прописан по умолчанию — бармену вводить ничего не нужно.
+  const DEFAULT_EP = 'https://script.google.com/macros/s/AKfycbyUCyiBx04k1-Wa1Ut1jY-6MKGfzkRM2X6VEzq8k0j8Yy4ryrFPjcweGnFAE7_Q2Ol8gA/exec';
+  let BACKEND_URL = new URLSearchParams(location.hash.slice(1)).get('ep') || DEFAULT_EP;
+
+  const $ = (id) => document.getElementById(id);
+  const setup = $('setup');
+  const input = $('codeInput');
+  const result = $('result');
+  const resultStatus = $('resultStatus');
+  const resultPrize = $('resultPrize');
+  const resultMeta = $('resultMeta');
+  const redeemBtn = $('redeemBtn');
+
+  if (BACKEND_URL) { $('ep').value = BACKEND_URL; setup.classList.add('done'); }
+
+  $('connect').addEventListener('click', () => {
+    BACKEND_URL = $('ep').value.trim();
+    if (!BACKEND_URL) return;
+    history.replaceState(null, '', '#ep=' + encodeURIComponent(BACKEND_URL));
+    setup.classList.add('done');
+    input.focus();
+  });
+
+  /* Быстрая проверка формы кода — чтобы не дёргать сеть на каждую букву. */
+  function shapeOk(raw) {
+    const m = raw.trim().toUpperCase().match(/^ANIMA-([A-Z0-9]{5})-([A-Z0-9])$/);
+    if (!m) return false;
+    const body = m[1], checkChar = m[2];
+    const prizeIndex = CODE_ALPHABET.indexOf(body[0]);
+    if (prizeIndex === -1 || prizeIndex >= PRIZE_COUNT) return false;
+    let sum = prizeIndex * CODE_SECRET;
+    for (const ch of body.slice(1)) {
+      const idx = CODE_ALPHABET.indexOf(ch);
+      if (idx === -1) return false;
+      sum += idx;
+    }
+    return CODE_ALPHABET[sum % CODE_ALPHABET.length] === checkChar;
+  }
+
+  function show(cls, status, prize, metaHtml, canRedeem) {
+    result.className = 'result show ' + cls;
+    resultStatus.textContent = status;
+    resultPrize.textContent = prize || '';
+    resultMeta.innerHTML = metaHtml || '';
+    redeemBtn.style.display = canRedeem ? 'block' : 'none';
+    redeemBtn.disabled = false;
+    redeemBtn.textContent = 'Выдать приз и погасить код';
+  }
+
+  async function ask(action, code) {
+    const url = BACKEND_URL + (BACKEND_URL.includes('?') ? '&' : '?')
+      + 'action=' + action + '&code=' + encodeURIComponent(code);
+    const res = await fetch(url);
+    return res.json();
+  }
+
+  let currentCode = '';
+  let timer = null;
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const value = input.value.trim().toUpperCase();
+
+    if (value.length < 13) { result.classList.remove('show'); return; }
+
+    if (!shapeOk(value)) {
+      show('invalid', 'Код не распознан', '',
+           'Проверь, что код введён полностью и без опечаток.', false);
+      return;
+    }
+
+    if (!BACKEND_URL) {
+      show('warn', 'Бэкенд не подключён', '',
+           'Форма кода верна, но подтвердить выигрыш нельзя: '
+           + 'укажи адрес бэкенда сверху.', false);
+      setup.classList.remove('done');
+      return;
+    }
+
+    show('neutral', 'Проверяем…', '', '', false);
+    currentCode = value;
+
+    timer = setTimeout(async () => {
+      try {
+        const r = await ask('verify', value);
+
+        if (r.verdict === 'valid') {
+          show('valid', 'Код действителен', r.prize, meta(r), true);
+        } else if (r.verdict === 'redeemed') {
+          show('warn', 'Приз уже выдан', r.prize,
+               meta(r) + '<br><b>Погашен:</b> ' + (r.redeemedAt || '—'), false);
+        } else {
+          show('invalid', 'Такого кода нет', '',
+               'Код составлен верно по формуле, но в базе его нет. '
+               + 'Значит, спина не было — приз не выдавать.', false);
+        }
+      } catch (err) {
+        show('warn', 'Нет связи с базой', '',
+             'Проверь интернет и адрес бэкенда. Пока связи нет, '
+             + 'подтвердить выигрыш нельзя.', false);
+      }
+    }, 250);
+  });
+
+  function meta(r) {
+    return '<b>Гость:</b> ' + (r.name || '—')
+      + '<br><b>Телефон:</b> ' + (r.phone || '—')
+      + '<br><b>Уровень:</b> ' + (r.tier || '—')
+      + '<br><b>Выигран:</b> ' + (r.time || '—');
+  }
+
+  redeemBtn.addEventListener('click', async () => {
+    redeemBtn.disabled = true;
+    redeemBtn.textContent = 'Гасим…';
+    try {
+      const r = await ask('redeem', currentCode);
+      if (r.ok) {
+        show('warn', 'Приз выдан, код погашен', '',
+             'Второй раз этот код не сработает.', false);
+      } else {
+        redeemBtn.disabled = false;
+        redeemBtn.textContent = 'Выдать приз и погасить код';
+        resultMeta.innerHTML += '<br><b>' + (r.error || 'Не удалось погасить') + '</b>';
+      }
+    } catch (err) {
+      redeemBtn.disabled = false;
+      redeemBtn.textContent = 'Выдать приз и погасить код';
+    }
+  });
+</script>
+
+</body>
+</html>
